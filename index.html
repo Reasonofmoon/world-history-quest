@@ -129,6 +129,7 @@ input[type=text],input[type=number]{border:1px solid var(--line);border-radius:8
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 svg text{fill:var(--ink);font-family:var(--body)}
+.figtab{width:100%;font-size:.9rem}.figtab th{white-space:nowrap}.figflow span{text-align:left;line-height:1.35}.vizone+.vizone{margin-top:14px}
 .viz{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .pill{border-radius:8px;padding:10px;border:1px solid var(--line)}
@@ -414,7 +415,42 @@ function stSum(l,el){
   };
 }
 function refreshTabs(no){document.querySelectorAll('.steps button').forEach(function(b){b.classList.toggle('ok',isDone(no,b.dataset.step))})}
-function special(no){
+/* ---------- data-driven figures ---------- */
+function tw(s,fs){var w=0;String(s).split('').forEach(function(c){w+=/[ -~·]/.test(c)?fs*.56:fs*1.0});return w}
+function figc(c){return 'var(--'+({a:'accent',s:'seal',m:'muted',i:'ink'}[c||'i'])+')'}
+function fig(f){
+  if(!f)return '';
+  if(f.t==='flow')return '<div class="flow figflow">'+f.n.map(function(n,i){var a=Array.isArray(n)?n:[n,''];return (i?'<em>→</em>':'')+'<span'+(/\(가\)|\(나\)/.test(a[0])?' style="border-color:var(--seal);color:var(--seal);font-weight:700"':'')+'><b style="font-weight:700">'+esc(a[0])+'</b>'+(a[1]?'<br><small style="color:var(--muted)">'+esc(a[1])+'</small>':'')+'</span>'}).join('')+'</div>';
+  if(f.t==='cols')return '<div style="overflow-x:auto"><table class="figtab"><tr>'+f.h.map(function(h,i){return '<th'+(i?'':' style="width:22%"')+'>'+esc(h)+'</th>'}).join('')+'</tr>'+f.r.map(function(r){return '<tr>'+r.map(function(c,i){return i?'<td>'+esc(c)+'</td>':'<th>'+esc(c)+'</th>'}).join('')+'</tr>'}).join('')+'</table></div>';
+  var o='',W=440,H=f.H||230;
+  function txt(x,y,s,op){op=op||{};return '<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" font-size="'+(op.fs||12)+'" text-anchor="'+(op.a||'middle')+'"'+(op.b?' font-weight="700"':'')+' style="fill:'+figc(op.c)+'">'+esc(s)+'</text>'}
+  if(f.t==='bars'){
+    var mx=Math.max.apply(null,f.b.map(function(b){return b[1]})),bw=Math.min(90,(W-80)/f.b.length-30);H=190;
+    f.b.forEach(function(b,i){var x=70+i*((W-100)/f.b.length)+20,h=Math.max(4,b[1]/mx*110);o+='<rect x="'+x+'" y="'+(150-h)+'" width="'+bw+'" height="'+h+'" rx="4" style="fill:'+figc(i?'s':'a')+'"/>'+txt(x+bw/2,142-h,b[2],{b:1})+txt(x+bw/2,170,b[0])});
+    o+='<line x1="50" y1="150" x2="'+(W-20)+'" y2="150" style="stroke:var(--ink)"/>';
+  } else if(f.t==='curve'){
+    var n=f.x.length,x0=58,x1=W-54,y0=34,y1=150;H=206;function X(i){return x0+(x1-x0)*i/(n-1)}function Y(v){return y1-(y1-y0)*v}
+    o+='<line x1="'+(x0-18)+'" y1="'+y1+'" x2="'+(x1+18)+'" y2="'+y1+'" style="stroke:var(--line)"/><line x1="'+(x0-18)+'" y1="'+(y0-10)+'" x2="'+(x0-18)+'" y2="'+y1+'" style="stroke:var(--line)"/>'+(f.y?txt(x0-22,y0-16,f.y,{a:'start',c:'m',fs:11}):'');
+    f.s.forEach(function(s){o+='<polyline fill="none" stroke-width="3" stroke-linejoin="round" style="stroke:'+figc(s.c)+'" points="'+s.v.map(function(v,i){return X(i).toFixed(1)+','+Y(v).toFixed(1)}).join(' ')+'"/>';s.v.forEach(function(v,i){o+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="4.5" style="fill:var(--surface);stroke:'+figc(s.c)+'" stroke-width="2.5"/>'});if(s.n)o+=txt(X(n-1)+8,Y(s.v[n-1])+4,s.n,{a:'start',c:s.c,b:1,fs:11})});
+    f.x.forEach(function(l,i){String(l).split('|').forEach(function(p,k){o+=txt(X(i),y1+17+(i%2)*26+k*13,p,{fs:11,b:/\(가\)/.test(p),c:/\(가\)/.test(p)?'s':(k?'m':'i')})});o+='<line x1="'+X(i)+'" y1="'+y1+'" x2="'+X(i)+'" y2="'+(y1+5+(i%2)*26)+'" style="stroke:var(--line)"/>'});
+  } else if(f.t==='net'){
+    var N={};f.n.forEach(function(d){var ls=String(d[3]).split('|'),w=Math.max.apply(null,ls.map(function(s,i){return tw(s,i?11:13)}))+20,h=14+ls.length*15;N[d[0]]={x:d[1],y:d[2],w:w,h:h,ls:ls,c:d[4]}});
+    function clip(a,b){var dx=b.x-a.x,dy=b.y-a.y,t=Math.min(dx?(a.w/2+3)/Math.abs(dx):9,dy?(a.h/2+3)/Math.abs(dy):9);return [a.x+dx*t,a.y+dy*t]}
+    f.e.forEach(function(e){var A=N[e[0]],B=N[e[1]],op=e[3]||{},p=clip(A,B),q=clip(B,A),dx=q[0]-p[0],dy=q[1]-p[1],len=Math.sqrt(dx*dx+dy*dy)||1,nx=-dy/len,ny=dx/len,of=op.o||0,bd=op.b||0;
+      p=[p[0]+nx*of,p[1]+ny*of];q=[q[0]+nx*of,q[1]+ny*of];var cx=(p[0]+q[0])/2+nx*bd,cy=(p[1]+q[1])/2+ny*bd,ang=Math.atan2(q[1]-cy,q[0]-cx),col=figc(op.c||'m');
+      if(Math.abs(bd)<1)ang=Math.atan2(dy,dx);
+      o+='<path d="M'+p[0].toFixed(1)+' '+p[1].toFixed(1)+' Q'+cx.toFixed(1)+' '+cy.toFixed(1)+' '+q[0].toFixed(1)+' '+q[1].toFixed(1)+'" fill="none" stroke-width="2.2"'+(op.d?' stroke-dasharray="5 4"':'')+' style="stroke:'+col+'"/>';
+      if(!op.x)o+='<polygon points="0,0 -10,-4.5 -10,4.5" transform="translate('+q[0].toFixed(1)+','+q[1].toFixed(1)+') rotate('+(ang*180/Math.PI).toFixed(1)+')" style="fill:'+col+'"/>';
+      var mx2=(p[0]+2*cx+q[0])/4,my2=(p[1]+2*cy+q[1])/4;
+      if(op.x)o+=txt(mx2,my2+7,'✕',{fs:20,b:1,c:'s'});
+      if(e[2]){var lw=tw(e[2],11)+8,lx=mx2+(op.lx||0),ly=my2+(op.ly||0);o+='<rect x="'+(lx-lw/2).toFixed(1)+'" y="'+(ly-9).toFixed(1)+'" width="'+lw.toFixed(1)+'" height="17" rx="4" style="fill:var(--surface)"/>'+txt(lx,ly+4,e[2],{fs:11,b:1,c:/\(가\)|\(나\)/.test(e[2])?'s':(op.c||'i')})}});
+    Object.keys(N).forEach(function(k){var d=N[k],q=/\(가\)|\(나\)/.test(d.ls[0]);o+='<rect x="'+(d.x-d.w/2).toFixed(1)+'" y="'+(d.y-d.h/2).toFixed(1)+'" width="'+d.w.toFixed(1)+'" height="'+d.h+'" rx="8" stroke-width="'+(d.c||q?2.5:1.5)+'" style="fill:'+(d.c==='a'?'var(--soft)':'var(--surface)')+';stroke:'+figc(q?'s':(d.c||'i'))+'"/>';d.ls.forEach(function(s,i){o+=txt(d.x,d.y-d.h/2+19+i*15,s,{fs:i?11:13,b:!i,c:q&&!i?'s':(i?'m':'i')})})});
+  }
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(f.al||'도식')+'" style="width:100%;max-width:520px;display:block;margin:0 auto">'+o+'</svg>';
+}
+function vizHTML(l){if(!l||!l.viz||!l.viz.length)return '';return '<div class="viz"><b>그림으로 기억하기</b>'+l.viz.map(function(v){return '<div class="vizone"><p style="margin:10px 0 6px;font-weight:700;color:var(--accent)">'+esc(v.c)+'</p>'+fig(v.f)+(v.p?'<p class="muted" style="margin:6px 0 0">'+esc(v.p)+'</p>':'')+'</div>'}).join('')+'</div>'}
+function special(no){return vizHTML(L(no))+special0(no)}
+function special0(no){
   if(no===2)return '<div class="viz"><b>원의 신분 구조</b><svg viewBox="0 0 400 190" role="img" aria-label="몽골인, 색목인, 한인, 남인의 네 단계" style="width:100%;max-width:420px;display:block">'+
     [['몽골인','고위 관직 독점',60],['색목인','재정·행정 실무',120],['한인','옛 금의 주민',180],['남인','옛 남송의 주민',240]].map(function(r,i){var w=r[2]+90,x=200-w/2,y=8+i*45;return '<g class="pyr" style="opacity:0;transition:opacity .5s '+(i*.35)+'s"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="38" rx="5" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/><text x="200" y="'+(y+17)+'" text-anchor="middle" font-size="14" font-weight="700">'+r[0]+'</text><text x="200" y="'+(y+32)+'" text-anchor="middle" font-size="11">'+r[1]+'</text></g>'}).join('')+'</svg></div>';
   if(no===7)return '<div class="viz"><b>멕시코 고원 원주민 인구</b><svg viewBox="0 0 400 130" role="img" aria-label="1500년 무렵 약 2500만 명에서 1600년 무렵 약 100만 명으로 감소" style="width:100%;max-width:460px;display:block">'+
@@ -461,7 +497,7 @@ function stOrder(l,el){
 function quiz(el,qs,opt){
   var i=0,score=0,res=[];
   function q(){if(i>=qs.length){opt.done(score,res);return}
-    var m=qs[i];el.innerHTML='<p class="muted" style="margin:0">'+(i+1)+' / '+qs.length+' '+(m.k?'<span class="chip" style="border-color:var(--accent);color:var(--accent);font-weight:700">해석</span> ':'')+'<span class="chip">'+esc(m.t)+'</span> <span class="chip">난이도 '+esc(m.d)+'</span></p><p class="big" style="font-size:1.08rem">'+m.q+'</p>'+(m.box?'<div class="qbox">'+m.box+'</div>':'')+
+    var m=qs[i];el.innerHTML='<p class="muted" style="margin:0">'+(i+1)+' / '+qs.length+' '+(m.k?'<span class="chip" style="border-color:var(--accent);color:var(--accent);font-weight:700">해석</span> ':'')+'<span class="chip">'+esc(m.t)+'</span> <span class="chip">난이도 '+esc(m.d)+'</span></p><p class="big" style="font-size:1.08rem">'+m.q+'</p>'+(m.fig?'<div class="qbox" style="background:var(--surface)">'+(m.box?'<p style="margin:0 0 4px;font-weight:700;text-align:center">'+m.box+'</p>':'')+fig(m.fig)+'</div>':(m.box?'<div class="qbox">'+m.box+'</div>':''))+
       m.o.map(function(o,k){return '<button class="opt" data-k="'+(k+1)+'">'+C[k]+' '+esc(o)+'</button>'}).join('')+'<div id="fb"></div>';
     el.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){var k=+b.dataset.k,good=k===m.a;if(good)score++;res.push([m.id,good]);S.res[m.id]=good?1:0;
       var w=S.wrong.indexOf(m.id);if(!good&&w<0)S.wrong.push(m.id);if(good&&w>=0&&opt.clear)S.wrong.splice(w,1);save();
@@ -626,7 +662,7 @@ function viewExam(){
         $('#stage').innerHTML='<p class="big">'+s+' / '+qs.length+' 정답 · '+Math.floor(sec/60)+'분 '+(sec%60)+'초</p>'+D.parts.map(function(p,i){return !by[i][1]?'':'<p style="margin:8px 0 2px">'+p.r+'. '+esc(p.t)+' <b>'+by[i][0]+' / '+by[i][1]+'</b></p><div class="bar" style="margin:0"><i style="width:'+(by[i][1]?100*by[i][0]/by[i][1]:0)+'%"></i></div>'}).join('')+
           (back.length?'<p style="margin-top:14px">다시 볼 차시</p><div class="row" style="margin-top:0">'+back.map(function(n){return '<button class="btn ghost" data-go="lesson-'+pad(n)+'">'+pad(n)+' '+esc(L(n).title)+'</button>'}).join('')+'</div>':'<p style="margin-top:14px">모두 맞혔습니다.</p>')+'<div class="row"><button class="btn pri" data-go="exam">시험 대비로</button><button class="btn ghost" data-go="wrong">오답 노트</button></div>'}})};
   } else {
-    el.innerHTML='<section class="card"><p class="muted" style="margin:0">차시마다 핵심 한 문장과 기억법 하나입니다. 시험 직전에 소리 내어 읽습니다.</p></section>'+D.parts.map(function(p,i){var ls=p.ls.map(L).filter(function(l){return SL.indexOf(l)>=0});return !ls.length?'':'<section class="card"><h2 style="font-size:1.05rem"><span style="color:var(--seal)">'+p.r+'</span> '+esc(p.t)+'</h2>'+ls.map(function(l){return '<p style="margin:10px 0 0"><b>'+pad(l.no)+' '+esc(l.title)+'</b><br>'+esc(l.key)+'<br><span style="color:var(--accent);font-weight:700">'+esc(l.mn[0])+'</span></p>'}).join('')+'</section>'}).join('');
+    el.innerHTML='<section class="card"><p class="muted" style="margin:0">차시마다 핵심 한 문장, 기억법 하나, 그리고 그림입니다. 시험 직전에 소리 내어 읽습니다.</p></section>'+D.parts.map(function(p,i){var ls=p.ls.map(L).filter(function(l){return SL.indexOf(l)>=0});return !ls.length?'':'<section class="card"><h2 style="font-size:1.05rem"><span style="color:var(--seal)">'+p.r+'</span> '+esc(p.t)+'</h2>'+ls.map(function(l){return '<p style="margin:10px 0 0"><b>'+pad(l.no)+' '+esc(l.title)+'</b><br>'+esc(l.key)+'<br><span style="color:var(--accent);font-weight:700">'+esc(l.mn[0])+'</span></p>'+(l.viz||[]).map(function(v){return '<div style="margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px"><small class="muted">'+esc(v.c)+'</small>'+fig(v.f)+'</div>'}).join('')}).join('')+'</section>'}).join('');
   }
 }
 /* ---------- class board ---------- */
