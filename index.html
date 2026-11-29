@@ -461,7 +461,7 @@ function stOrder(l,el){
 function quiz(el,qs,opt){
   var i=0,score=0,res=[];
   function q(){if(i>=qs.length){opt.done(score,res);return}
-    var m=qs[i];el.innerHTML='<p class="muted" style="margin:0">'+(i+1)+' / '+qs.length+' <span class="chip">'+esc(m.t)+'</span> <span class="chip">난이도 '+esc(m.d)+'</span></p><p class="big" style="font-size:1.08rem">'+m.q+'</p>'+(m.box?'<div class="qbox">'+m.box+'</div>':'')+
+    var m=qs[i];el.innerHTML='<p class="muted" style="margin:0">'+(i+1)+' / '+qs.length+' '+(m.k?'<span class="chip" style="border-color:var(--accent);color:var(--accent);font-weight:700">해석</span> ':'')+'<span class="chip">'+esc(m.t)+'</span> <span class="chip">난이도 '+esc(m.d)+'</span></p><p class="big" style="font-size:1.08rem">'+m.q+'</p>'+(m.box?'<div class="qbox">'+m.box+'</div>':'')+
       m.o.map(function(o,k){return '<button class="opt" data-k="'+(k+1)+'">'+C[k]+' '+esc(o)+'</button>'}).join('')+'<div id="fb"></div>';
     el.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){var k=+b.dataset.k,good=k===m.a;if(good)score++;res.push([m.id,good]);S.res[m.id]=good?1:0;
       var w=S.wrong.indexOf(m.id);if(!good&&w<0)S.wrong.push(m.id);if(good&&w>=0&&opt.clear)S.wrong.splice(w,1);save();
@@ -587,9 +587,9 @@ function elems(){var a=[];scopeL().forEach(function(l){l.summary.forEach(functio
   var ok=its.filter(function(m){return S.res[m.id]===1}).length,tried=its.filter(function(m){return S.res[m.id]!=null}).length;a.push({l:l,i:i,name:sec[0],items:its,ok:ok,tried:tried})})});return a}
 function viewExam(){
   var tab=ui.ex||'scope',E=elems(),doneE=E.filter(function(e){return e.items.length&&e.ok===e.items.length}).length,SL=scopeL(),nItems=E.reduce(function(s,e){return s+e.items.length},0);
-  var h='<section class="card"><h1 style="font-size:1.4rem">시험 대비</h1><p class="muted">'+(ui.all?'전체 범위':'이번 시험 범위(교과서 '+D.examPages+'쪽)')+'를 '+SL.length+'차시 '+E.length+'개 요소로 나누었습니다. 요소는 서로 겹치지 않고, 요소마다 객관식이 한 문항 이상 있습니다. 객관식은 '+nItems+'문항입니다.</p>'+scopeBar()+
+  var h='<section class="card"><h1 style="font-size:1.4rem">시험 대비</h1><p class="muted">'+(ui.all?'전체 범위':'이번 시험 범위(교과서 '+D.examPages+'쪽)')+'를 '+SL.length+'차시 '+E.length+'개 요소로 나누었습니다. 요소는 서로 겹치지 않고, 요소마다 객관식이 한 문항 이상 있습니다. 객관식은 '+nItems+'문항이고, 그 가운데 '+E.reduce(function(s,e){return s+e.items.filter(function(m){return m.k}).length},0)+'문항은 사실이 아니라 해석을 묻습니다.</p>'+scopeBar()+
     '<div class="bar"><i style="width:'+(100*doneE/E.length)+'%"></i></div><p class="muted">문항을 모두 맞힌 요소 '+doneE+' / '+E.length+'</p>'+
-    '<div class="steps" role="tablist">'+[['scope','범위 점검표'],['mock','모의고사'],['cram','시험 직전 한 장']].map(function(t){return '<button role="tab" data-ex="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join('')+'</div></section><div id="exbody" style="display:flex;flex-direction:column;gap:16px"></div>';
+    '<div class="steps" role="tablist">'+[['scope','범위 점검표'],['interp','해석 문항'],['mock','모의고사'],['cram','시험 직전 한 장']].map(function(t){return '<button role="tab" data-ex="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join('')+'</div></section><div id="exbody" style="display:flex;flex-direction:column;gap:16px"></div>';
   $('#app').innerHTML=h;var el=$('#exbody');
   document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){ui.ex=b.dataset.ex;viewExam()}});
   document.querySelectorAll('[data-sc]').forEach(function(b){b.onclick=function(){ui.all=b.dataset.sc==='1';viewExam()}});
@@ -602,12 +602,21 @@ function viewExam(){
     el.innerHTML=out;
     el.querySelectorAll('[data-el]').forEach(function(b){b.onclick=function(){var e=E[+b.dataset.el];$('#app').innerHTML='<section class="card"><small class="muted">'+pad(e.l.no)+' '+esc(e.l.title)+'</small><h1 style="font-size:1.25rem">'+esc(e.name)+'</h1></section><section class="card" id="stage"></section>';
       quiz($('#stage'),shuffle(e.items),{clear:true,done:function(s){$('#stage').innerHTML='<p class="big">'+s+' / '+e.items.length+' 정답</p><p class="muted">틀렸다면 이 요소의 핵심 정리를 다시 읽고 한 번 더 풉니다.</p><div class="row"><button class="btn pri" data-go="exam">범위 점검표로</button><button class="btn ghost" data-go="lesson-'+pad(e.l.no)+'">'+pad(e.l.no)+' 차시 학습 모드</button></div>';if(s===e.items.length)burst()}})}});
+  } else if(tab==='interp'){
+    var KQ=[];E.forEach(function(e){e.items.forEach(function(m){if(m.k)KQ.push(m)})});
+    var kinds={};KQ.forEach(function(m){(kinds[m.t]=kinds[m.t]||[]).push(m)});
+    var ok=KQ.filter(function(m){return S.res[m.id]===1}).length;
+    var tip={'사료 해석':'자료에 적힌 내용에서 끌어낼 수 있는 것만 고릅니다. 사실이어도 자료와 무관하면 답이 아닙니다.','근거 찾기':'주장과 같은 방향을 가리키는 사실을 고릅니다. 맞는 사실이라도 다른 주장의 근거일 수 있습니다.','관점 비교':'누구의 처지에서 본 설명인지 먼저 정합니다.','의의 평가':'사건이 일어난 때의 힘의 관계를 떠올립니다.','한계 파악':'누가 빠져 있는지, 무엇이 해결되지 않았는지를 찾습니다.','자료 비교':'두 자료에서 달라진 점을 한 낱말로 줄여 봅니다.','용어 비판':'그 말이 누구의 눈으로 쓰였는지 따집니다.','통념 수정':'자료와 어긋나는 부분만 고칩니다.','의도 해석':'그 일을 한 쪽이 지키려던 것을 생각합니다.'};
+    el.innerHTML='<section class="card"><h2>해석 문항</h2><p>연도와 이름을 묻는 문항과 달리, 주어진 자료와 주장을 읽고 <b>어떤 해석이 성립하는지</b>를 고릅니다. 오답도 대부분 맞는 사실이므로, 사실인지가 아니라 묻는 말에 맞는지를 따져야 합니다.</p><p class="muted">'+(KQ.length?'맞힌 문항 '+ok+' / '+KQ.length:'이 범위에는 해석 문항이 없습니다.')+'</p>'+(KQ.length?'<div class="row"><button class="btn pri" data-kq="">전체 '+KQ.length+'문항 풀기</button></div>':'')+'</section>'+
+      Object.keys(kinds).map(function(t){var its=kinds[t],o=its.filter(function(m){return S.res[m.id]===1}).length;return '<section class="card"><div class="row" style="margin:0"><b>'+esc(t)+'</b><span class="chip'+(o===its.length?' done':'')+'">'+o+' / '+its.length+'</span><button class="btn" style="margin-left:auto;padding:3px 10px" data-kq="'+esc(t)+'">풀기</button></div><p class="muted" style="margin:6px 0 0">'+esc(tip[t]||'')+'</p></section>'}).join('');
+    el.querySelectorAll('[data-kq]').forEach(function(b){b.onclick=function(){var t=b.dataset.kq,qs=shuffle(t?kinds[t]:KQ);$('#app').innerHTML='<section class="card"><small class="muted">해석 문항</small><h1 style="font-size:1.25rem">'+esc(t||'전체')+'</h1></section><section class="card" id="stage"></section>';
+      quiz($('#stage'),qs,{clear:true,done:function(s){$('#stage').innerHTML='<p class="big">'+s+' / '+qs.length+' 정답</p><p class="muted">틀린 문항은 해설에서 오답이 왜 근거가 되지 못하는지를 확인합니다.</p><div class="row"><button class="btn pri" data-go="exam">시험 대비로</button><button class="btn ghost" data-go="wrong">오답 노트</button></div>';if(s===qs.length)burst()}})}});
   } else if(tab==='mock'){
-    el.innerHTML='<section class="card"><h2>'+(ui.all?'전체 범위':'이번 시험 범위')+' 모의고사</h2><p>'+(SL.length<20?20:SL.length+1)+'문항입니다. '+SL.length+'차시에서 한 문항씩 나오고, 나머지는 약한 차시에서 더 나옵니다. 아직 못 맞힌 문항이 먼저 나오므로 풀 때마다 구성이 달라집니다.</p><p class="muted">권장 시간 '+(SL.length<20?30:40)+'분'+(!ui.all&&S.mock!=null?' · 최고 점수 '+S.mock+' / 20':'')+'</p><div class="row"><button class="btn pri" id="mk">모의고사 시작</button></div></section>';
+    el.innerHTML='<section class="card"><h2>'+(ui.all?'전체 범위':'이번 시험 범위')+' 모의고사</h2><p>'+(SL.length<20?20:SL.length+1)+'문항입니다. '+SL.length+'차시에서 한 문항씩 나오고, 나머지는 약한 차시의 해석 문항이 먼저 채웁니다. 아직 못 맞힌 문항이 먼저 나오므로 풀 때마다 구성이 달라집니다.</p><p class="muted">권장 시간 '+(SL.length<20?30:40)+'분'+(!ui.all&&S.mock!=null?' · 최고 점수 '+S.mock+' / 20':'')+'</p><div class="row"><button class="btn pri" id="mk">모의고사 시작</button></div></section>';
     $('#mk').onclick=function(){
       var qs=[],score={},target=SL.length<20?20:SL.length+1;SL.forEach(function(l){var pool=l.mcq.slice();D.tests.forEach(function(t){t.mcq.forEach(function(m){if(m.les===l.no)pool.push(m)})});
         var fresh=pool.filter(function(m){return S.res[m.id]!==1});qs.push(shuffle(fresh.length?fresh:pool)[0]);score[l.no]=pool.filter(function(m){return S.res[m.id]===1}).length/pool.length});
-      var weak=SL.slice().sort(function(a,b){return score[a.no]-score[b.no]});for(var round=0;round<4&&qs.length<target;round++)weak.forEach(function(w){if(qs.length>=target)return;var rest=w.mcq.filter(function(m){return qs.indexOf(m)<0}),fr=rest.filter(function(m){return S.res[m.id]!==1});if(rest.length)qs.push(shuffle(fr.length?fr:rest)[0])});
+      var weak=SL.slice().sort(function(a,b){return score[a.no]-score[b.no]});for(var round=0;round<4&&qs.length<target;round++)weak.forEach(function(w){if(qs.length>=target)return;var rest=w.mcq.filter(function(m){return qs.indexOf(m)<0}),fr=rest.filter(function(m){return S.res[m.id]!==1}),kk=(fr.length?fr:rest).filter(function(m){return m.k});if(rest.length)qs.push(shuffle(kk.length?kk:(fr.length?fr:rest))[0])});
       qs=shuffle(qs);var t0=Date.now();
       $('#app').innerHTML='<section class="card"><div class="row" style="margin:0"><h1 style="font-size:1.25rem">'+(ui.all?'전체 범위':'이번 시험 범위')+' 모의고사</h1><span class="xp" id="clock" style="margin-left:auto">00:00</span></div></section><section class="card" id="stage"></section>';
       timers.push(setInterval(function(){var c=$('#clock');if(!c)return;var s=Math.floor((Date.now()-t0)/1000);c.textContent=pad(Math.floor(s/60))+':'+pad(s%60)},1000));
