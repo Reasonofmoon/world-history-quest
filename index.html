@@ -169,6 +169,9 @@ function pad(n){return (n<10?'0':'')+n}
 function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 function norm(s){return String(s).replace(/[\s·.,]/g,'').toLowerCase()}
 function L(no){return D.lessons[no-1]}
+function ordered(){var a=[];D.parts.forEach(function(p){p.ls.forEach(function(n){a.push(L(n))})});return a}
+function scopeL(){var o=ordered();return ui.all?o:o.filter(function(l){return l.exam})}
+function scopeBar(fn){return '<div class="row" style="margin:10px 0 0"><button class="btn'+(ui.all?' ghost':' pri')+'" data-sc="0">이번 시험 범위 · 교과서 '+D.examPages+'쪽</button><button class="btn'+(ui.all?' pri':' ghost')+'" data-sc="1">전체 '+D.lessons.length+'차시</button></div>'}
 function isDone(no,st){return !!(S.done[no]&&S.done[no][st])}
 function mark(no,st,xp){if(!S.done[no])S.done[no]={};if(!S.done[no][st]){S.done[no][st]=1;S.xp+=(xp||10);save();showXP();var all=CORE.every(function(c){return S.done[no][c]});if(all)burst();}}
 function showXP(){$('#xp').textContent=S.xp+' XP'}
@@ -192,17 +195,17 @@ function route(){
 function viewHome(){
   var tot=D.lessons.length*CORE.length, got=0;
   D.lessons.forEach(function(l){CORE.forEach(function(c){if(isDone(l.no,c))got++})});
-  var next=D.lessons.filter(function(l){return !CORE.every(function(c){return isDone(l.no,c)})})[0]||D.lessons[0];
+  var und=function(l){return !CORE.every(function(c){return isDone(l.no,c)})},O=ordered(),nEx=O.filter(function(l){return l.exam}).length;var next=O.filter(function(l){return l.exam&&und(l)})[0]||O.filter(und)[0]||O[0];
   var h='<section class="card hero"><div><canvas id="morph" width="340" height="340" aria-hidden="true"></canvas><div class="morphcap" id="morphcap" style="text-align:center"></div></div><div>'+
-    '<h1>송의 건국부터 신해혁명까지, 19차시</h1><p>차시마다 학습 모드에서 정답이 채워진 내용을 읽고, 핵심 정리에서 선택 또는 직접 입력으로 복습합니다. 이후 용어 카드와 퀴즈를 풉니다. 시험 대비 화면에서 범위 전체를 요소별로 점검하고 모의고사를 볼 수 있습니다.</p>'+
+    '<h1>중세 유럽부터 신해혁명까지, '+D.lessons.length+'차시</h1><p><b>이번 시험 범위는 교과서 '+D.examPages+'쪽, '+nEx+'차시</b>입니다. 해당 차시에는 ‘시험’ 표시가 붙어 있습니다. 차시마다 학습 모드에서 정답이 채워진 내용을 읽고, 핵심 정리에서 선택 또는 직접 입력으로 복습합니다. 이후 용어 카드와 퀴즈를 풉니다. 시험 대비 화면에서 범위 전체를 요소별로 점검하고 모의고사를 볼 수 있습니다.</p>'+
     '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+tot+'" aria-valuenow="'+got+'"><i id="pbar"></i></div><p class="muted">'+got+' / '+tot+' 활동 완료</p>'+
     '<div class="row"><button class="btn pri" data-go="lesson-'+pad(next.no)+'">'+(got?'이어서 하기':'시작하기')+': '+pad(next.no)+' '+esc(next.title)+'</button></div></div></section>';
   D.parts.forEach(function(p,i){
     h+='<section class="part"><h2><b>'+p.r+'</b>'+esc(p.t)+'</h2><div class="grid">';
-    D.lessons.filter(function(l){return l.part===i}).forEach(function(l){
+    p.ls.map(L).forEach(function(l){
       var dn=CORE.filter(function(c){return isDone(l.no,c)}).length;
       h+='<button class="les" data-go="lesson-'+pad(l.no)+'"><span class="n">'+pad(l.no)+'</span><span class="t">'+esc(l.title)+'</span>'+
-        '<span>'+(dn===CORE.length?'<span class="chip done">완료</span>':'<span class="chip">'+dn+' / '+CORE.length+'</span>')+'</span>'+
+        '<span>'+(l.exam?'<span class="chip" style="border-color:var(--seal);color:var(--seal)">시험</span> ':'')+(dn===CORE.length?'<span class="chip done">완료</span>':'<span class="chip">'+dn+' / '+CORE.length+'</span>')+'</span>'+
         '<span class="dots">'+CORE.map(function(c){return '<i class="'+(isDone(l.no,c)?'on':'')+'"></i>'}).join('')+'</span></button>';
     });
     h+='</div></section>';
@@ -226,7 +229,7 @@ function morph(){
   function col(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
   function frame(now){
     if(!document.body.contains(cv))return;
-    var T=still?0:(now-t0)/2600, i=Math.floor(T)%SHAPES.length, j=(i+1)%SHAPES.length, f=T-Math.floor(T), e=f<.6?0:(f-.6)/.4; e=e*e*(3-2*e);
+    var T=still?0:Math.max(0,(now-t0)/2600), i=Math.floor(T)%SHAPES.length, j=(i+1)%SHAPES.length, f=T-Math.floor(T), e=f<.6?0:(f-.6)/.4; e=e*e*(3-2*e);
     x.clearRect(0,0,340,340);x.save();x.translate(170,170);x.rotate(still?0:T*.25);
     x.beginPath();
     for(var k=0;k<=N;k++){var th=k/N*Math.PI*2, r=(SHAPES[i][1](th)*(1-e)+SHAPES[j][1](th)*e)*135;x[k?'lineTo':'moveTo'](Math.cos(th)*r,Math.sin(th)*r)}
@@ -241,10 +244,10 @@ function morph(){
 function viewLesson(no,step){
   clearTimers();
   var l=L(no);step=step||'study';ui.step=step;ui.no=no;
-  var h='<section class="card"><div class="lhead"><span class="n">'+pad(no)+'</span><div><small>'+D.parts[l.part].r+'. '+esc(D.parts[l.part].t)+' · 교과서 '+esc(l.pages)+'쪽</small><h1>'+esc(l.title)+'</h1></div></div>'+
+  var h='<section class="card"><div class="lhead"><span class="n">'+pad(no)+'</span><div><small>'+D.parts[l.part].r+'. '+esc(D.parts[l.part].t)+' · 교과서 '+esc(l.pages)+'쪽'+(l.exam?' · 이번 시험 범위':'')+'</small><h1>'+esc(l.title)+'</h1></div></div>'+
     '<div class="steps" role="tablist" style="margin-top:12px">'+STEPS.map(function(s){return '<button role="tab" data-step="'+s[0]+'" aria-selected="'+(s[0]===step)+'" class="'+(isDone(no,s[0])?'ok':'')+'">'+s[1]+'</button>'}).join('')+'</div></section>'+
     '<section class="card" id="stage"></section>'+
-    '<div class="row" style="margin:0">'+(no>1?'<button class="btn ghost" data-go="lesson-'+pad(no-1)+'">← '+pad(no-1)+' 차시</button>':'')+(no<D.lessons.length?'<button class="btn ghost" style="margin-left:auto" data-go="lesson-'+pad(no+1)+'">'+pad(no+1)+' 차시 →</button>':'')+'</div>';
+    '<div class="row" style="margin:0">'+(function(){var O=ordered(),k=O.indexOf(l),a=O[k-1],b=O[k+1];return (a?'<button class="btn ghost" data-go="lesson-'+pad(a.no)+'">← '+pad(a.no)+' '+esc(a.title)+'</button>':'')+(b?'<button class="btn ghost" style="margin-left:auto" data-go="lesson-'+pad(b.no)+'">'+pad(b.no)+' '+esc(b.title)+' →</button>':'')})()+'</div>';
   $('#app').innerHTML=h;
   ({study:stStudy,sum:stSum,card:stCard,ox:stOX,order:stOrder,mcq:stMCQ,essay:stEssay,mn:stMn,video:stVideo})[step](l,$('#stage'));
 }
@@ -534,7 +537,7 @@ function viewTimeline(){
   var y0=950,y1=1920,W=820;function X(y){return 20+(y-y0)/(y1-y0)*(W-40)}
   function draw(){var h='<section class="card"><h1 style="font-size:1.4rem">한눈에 보는 연표</h1><p class="muted">위의 띠는 실제 시간 간격입니다. 1450년 뒤로 사건이 몰려 있는 것이 보입니다. 사건을 누르면 띠에서 위치가 표시됩니다.</p>'+
     '<div class="legend">'+Object.keys(R).map(function(k){return '<span><i style="background:'+col[k]+'"></i>'+R[k]+'</span>'}).join('')+'</div>'+
-    '<div class="tlwrap"><svg viewBox="0 0 '+W+' 70" style="min-width:640px;width:100%" role="img" aria-label="960년부터 1911년까지 사건 20개의 실제 간격"><line x1="20" y1="34" x2="'+(W-20)+'" y2="34" stroke="var(--line)" stroke-width="3"/>'+
+    '<div class="tlwrap"><svg viewBox="0 0 '+W+' 70" style="min-width:640px;width:100%" role="img" aria-label="960년부터 1911년까지 주요 사건의 실제 간격"><line x1="20" y1="34" x2="'+(W-20)+'" y2="34" stroke="var(--line)" stroke-width="3"/>'+
     [1000,1200,1400,1600,1800,1900].map(function(y){return '<line x1="'+X(y)+'" y1="28" x2="'+X(y)+'" y2="40" stroke="var(--muted)"/><text x="'+X(y)+'" y="58" font-size="11" text-anchor="middle">'+y+'</text>'}).join('')+
     D.tl.map(function(t,i){return '<circle cx="'+X(t.y)+'" cy="34" r="'+(i===cur?10:6)+'" fill="'+col[t.r]+'" stroke="var(--surface)" stroke-width="2"/>'}).join('')+
     (cur>=0?'<text x="'+Math.min(W-60,Math.max(60,X(D.tl[cur].y)))+'" y="14" font-size="12" font-weight="700" text-anchor="middle">'+D.tl[cur].y+'</text>':'')+'</svg></div>'+
@@ -580,40 +583,41 @@ function viewLab(){
   document.querySelectorAll('[data-y]').forEach(function(inp){inp.onchange=function(){S.yr[inp.dataset.y]=inp.value.trim();save()}});
 }
 /* ---------- exam prep ---------- */
-function elems(){var a=[];D.lessons.forEach(function(l){l.summary.forEach(function(sec,i){var its=l.mcq.filter(function(m){return m.s===i});D.tests.forEach(function(t){t.mcq.forEach(function(m){if(m.les===l.no&&m.s===i)its.push(m)})});
+function elems(){var a=[];scopeL().forEach(function(l){l.summary.forEach(function(sec,i){var its=l.mcq.filter(function(m){return m.s===i});D.tests.forEach(function(t){t.mcq.forEach(function(m){if(m.les===l.no&&m.s===i)its.push(m)})});
   var ok=its.filter(function(m){return S.res[m.id]===1}).length,tried=its.filter(function(m){return S.res[m.id]!=null}).length;a.push({l:l,i:i,name:sec[0],items:its,ok:ok,tried:tried})})});return a}
 function viewExam(){
-  var tab=ui.ex||'scope',E=elems(),doneE=E.filter(function(e){return e.items.length&&e.ok===e.items.length}).length,nItems=allItems().length;
-  var h='<section class="card"><h1 style="font-size:1.4rem">시험 대비</h1><p class="muted">시험 범위를 19차시 '+E.length+'개 요소로 나누었습니다. 요소는 서로 겹치지 않고, 요소마다 객관식이 한 문항 이상 있습니다. 전체 객관식은 '+nItems+'문항입니다.</p>'+
+  var tab=ui.ex||'scope',E=elems(),doneE=E.filter(function(e){return e.items.length&&e.ok===e.items.length}).length,SL=scopeL(),nItems=E.reduce(function(s,e){return s+e.items.length},0);
+  var h='<section class="card"><h1 style="font-size:1.4rem">시험 대비</h1><p class="muted">'+(ui.all?'전체 범위':'이번 시험 범위(교과서 '+D.examPages+'쪽)')+'를 '+SL.length+'차시 '+E.length+'개 요소로 나누었습니다. 요소는 서로 겹치지 않고, 요소마다 객관식이 한 문항 이상 있습니다. 객관식은 '+nItems+'문항입니다.</p>'+scopeBar()+
     '<div class="bar"><i style="width:'+(100*doneE/E.length)+'%"></i></div><p class="muted">문항을 모두 맞힌 요소 '+doneE+' / '+E.length+'</p>'+
     '<div class="steps" role="tablist">'+[['scope','범위 점검표'],['mock','모의고사'],['cram','시험 직전 한 장']].map(function(t){return '<button role="tab" data-ex="'+t[0]+'" aria-selected="'+(t[0]===tab)+'">'+t[1]+'</button>'}).join('')+'</div></section><div id="exbody" style="display:flex;flex-direction:column;gap:16px"></div>';
   $('#app').innerHTML=h;var el=$('#exbody');
   document.querySelectorAll('[data-ex]').forEach(function(b){b.onclick=function(){ui.ex=b.dataset.ex;viewExam()}});
+  document.querySelectorAll('[data-sc]').forEach(function(b){b.onclick=function(){ui.all=b.dataset.sc==='1';viewExam()}});
   if(tab==='scope'){
     var out='<section class="card"><b>한눈에 보기</b><p class="muted" style="margin:2px 0 8px">칸 하나가 요소 하나입니다. 진한 칸은 모두 맞힌 요소, 붉은 테두리는 틀린 문항이 남은 요소입니다.</p><div style="display:flex;flex-wrap:wrap;gap:4px">'+
       E.map(function(e){var st=e.ok===e.items.length?'background:var(--accent)':(e.tried>e.ok?'border:2px solid var(--seal)':(e.ok?'background:var(--soft)':''));return '<span title="'+pad(e.l.no)+' '+esc(e.name)+'" style="width:18px;height:18px;border-radius:4px;border:1px solid var(--line);'+st+'"></span>'}).join('')+'</div></section>';
-    D.lessons.forEach(function(l){out+='<section class="card"><div class="row" style="margin:0 0 8px"><b style="font-family:var(--display);color:var(--seal);font-size:1.2rem">'+pad(l.no)+'</b><b>'+esc(l.title)+'</b><button class="btn ghost" style="margin-left:auto;padding:3px 10px" data-go="lesson-'+pad(l.no)+'">차시로</button></div><table><tr><th>요소</th><th style="width:22%">문항</th><th style="width:20%"></th></tr>'+
+    SL.forEach(function(l){out+='<section class="card"><div class="row" style="margin:0 0 8px"><b style="font-family:var(--display);color:var(--seal);font-size:1.2rem">'+pad(l.no)+'</b><b>'+esc(l.title)+'</b><button class="btn ghost" style="margin-left:auto;padding:3px 10px" data-go="lesson-'+pad(l.no)+'">차시로</button></div><table><tr><th>요소</th><th style="width:22%">문항</th><th style="width:20%"></th></tr>'+
       E.filter(function(e){return e.l===l}).map(function(e){var k=E.indexOf(e),st=e.ok===e.items.length?'<span class="chip done">모두 맞힘</span>':(e.tried?'<span class="chip">'+e.ok+' / '+e.items.length+' 맞힘</span>':'<span class="chip">아직 안 풂 · '+e.items.length+'문항</span>');
         return '<tr><td>'+esc(e.name)+'</td><td>'+st+'</td><td><button class="btn" style="padding:3px 10px" data-el="'+k+'">풀기</button></td></tr>'}).join('')+'</table></section>'});
     el.innerHTML=out;
     el.querySelectorAll('[data-el]').forEach(function(b){b.onclick=function(){var e=E[+b.dataset.el];$('#app').innerHTML='<section class="card"><small class="muted">'+pad(e.l.no)+' '+esc(e.l.title)+'</small><h1 style="font-size:1.25rem">'+esc(e.name)+'</h1></section><section class="card" id="stage"></section>';
       quiz($('#stage'),shuffle(e.items),{clear:true,done:function(s){$('#stage').innerHTML='<p class="big">'+s+' / '+e.items.length+' 정답</p><p class="muted">틀렸다면 이 요소의 핵심 정리를 다시 읽고 한 번 더 풉니다.</p><div class="row"><button class="btn pri" data-go="exam">범위 점검표로</button><button class="btn ghost" data-go="lesson-'+pad(e.l.no)+'">'+pad(e.l.no)+' 차시 학습 모드</button></div>';if(s===e.items.length)burst()}})}});
   } else if(tab==='mock'){
-    el.innerHTML='<section class="card"><h2>전 범위 모의고사</h2><p>20문항입니다. 19차시에서 한 문항씩, 그리고 가장 약한 차시에서 한 문항이 더 나옵니다. 아직 못 맞힌 문항이 먼저 나오므로 풀 때마다 구성이 달라집니다.</p><p class="muted">권장 시간 30분'+(S.mock!=null?' · 최고 점수 '+S.mock+' / 20':'')+'</p><div class="row"><button class="btn pri" id="mk">모의고사 시작</button></div></section>';
+    el.innerHTML='<section class="card"><h2>'+(ui.all?'전체 범위':'이번 시험 범위')+' 모의고사</h2><p>'+(SL.length<20?20:SL.length+1)+'문항입니다. '+SL.length+'차시에서 한 문항씩 나오고, 나머지는 약한 차시에서 더 나옵니다. 아직 못 맞힌 문항이 먼저 나오므로 풀 때마다 구성이 달라집니다.</p><p class="muted">권장 시간 '+(SL.length<20?30:40)+'분'+(!ui.all&&S.mock!=null?' · 최고 점수 '+S.mock+' / 20':'')+'</p><div class="row"><button class="btn pri" id="mk">모의고사 시작</button></div></section>';
     $('#mk').onclick=function(){
-      var qs=[],score={};D.lessons.forEach(function(l){var pool=l.mcq.slice();D.tests.forEach(function(t){t.mcq.forEach(function(m){if(m.les===l.no)pool.push(m)})});
+      var qs=[],score={},target=SL.length<20?20:SL.length+1;SL.forEach(function(l){var pool=l.mcq.slice();D.tests.forEach(function(t){t.mcq.forEach(function(m){if(m.les===l.no)pool.push(m)})});
         var fresh=pool.filter(function(m){return S.res[m.id]!==1});qs.push(shuffle(fresh.length?fresh:pool)[0]);score[l.no]=pool.filter(function(m){return S.res[m.id]===1}).length/pool.length});
-      var weak=D.lessons.slice().sort(function(a,b){return score[a.no]-score[b.no]})[0],rest=weak.mcq.filter(function(m){return qs.indexOf(m)<0});if(rest.length)qs.push(shuffle(rest)[0]);
+      var weak=SL.slice().sort(function(a,b){return score[a.no]-score[b.no]});for(var round=0;round<4&&qs.length<target;round++)weak.forEach(function(w){if(qs.length>=target)return;var rest=w.mcq.filter(function(m){return qs.indexOf(m)<0}),fr=rest.filter(function(m){return S.res[m.id]!==1});if(rest.length)qs.push(shuffle(fr.length?fr:rest)[0])});
       qs=shuffle(qs);var t0=Date.now();
-      $('#app').innerHTML='<section class="card"><div class="row" style="margin:0"><h1 style="font-size:1.25rem">전 범위 모의고사</h1><span class="xp" id="clock" style="margin-left:auto">00:00</span></div></section><section class="card" id="stage"></section>';
+      $('#app').innerHTML='<section class="card"><div class="row" style="margin:0"><h1 style="font-size:1.25rem">'+(ui.all?'전체 범위':'이번 시험 범위')+' 모의고사</h1><span class="xp" id="clock" style="margin-left:auto">00:00</span></div></section><section class="card" id="stage"></section>';
       timers.push(setInterval(function(){var c=$('#clock');if(!c)return;var s=Math.floor((Date.now()-t0)/1000);c.textContent=pad(Math.floor(s/60))+':'+pad(s%60)},1000));
-      quiz($('#stage'),qs,{done:function(s,res){clearTimers();var sec=Math.floor((Date.now()-t0)/1000);if(S.mock==null||s>S.mock){S.mock=s;S.xp+=s*3;save();showXP()}if(s>=18)burst();
+      quiz($('#stage'),qs,{done:function(s,res){clearTimers();var sec=Math.floor((Date.now()-t0)/1000);if(qs.length===20&&(S.mock==null||s>S.mock)){S.mock=s;S.xp+=s*3;save();showXP()}if(s>=qs.length*.9)burst();
         var by=D.parts.map(function(){return [0,0]});res.forEach(function(r){var m=qs.filter(function(x){return x.id===r[0]})[0],p=L(m.les).part;by[p][1]++;if(r[1])by[p][0]++});
         var back=res.filter(function(r){return !r[1]}).map(function(r){return qs.filter(function(x){return x.id===r[0]})[0].les}).filter(function(v,k,a){return a.indexOf(v)===k}).sort(function(a,b){return a-b});
-        $('#stage').innerHTML='<p class="big">'+s+' / '+qs.length+' 정답 · '+Math.floor(sec/60)+'분 '+(sec%60)+'초</p>'+D.parts.map(function(p,i){return '<p style="margin:8px 0 2px">'+p.r+'. '+esc(p.t)+' <b>'+by[i][0]+' / '+by[i][1]+'</b></p><div class="bar" style="margin:0"><i style="width:'+(by[i][1]?100*by[i][0]/by[i][1]:0)+'%"></i></div>'}).join('')+
+        $('#stage').innerHTML='<p class="big">'+s+' / '+qs.length+' 정답 · '+Math.floor(sec/60)+'분 '+(sec%60)+'초</p>'+D.parts.map(function(p,i){return !by[i][1]?'':'<p style="margin:8px 0 2px">'+p.r+'. '+esc(p.t)+' <b>'+by[i][0]+' / '+by[i][1]+'</b></p><div class="bar" style="margin:0"><i style="width:'+(by[i][1]?100*by[i][0]/by[i][1]:0)+'%"></i></div>'}).join('')+
           (back.length?'<p style="margin-top:14px">다시 볼 차시</p><div class="row" style="margin-top:0">'+back.map(function(n){return '<button class="btn ghost" data-go="lesson-'+pad(n)+'">'+pad(n)+' '+esc(L(n).title)+'</button>'}).join('')+'</div>':'<p style="margin-top:14px">모두 맞혔습니다.</p>')+'<div class="row"><button class="btn pri" data-go="exam">시험 대비로</button><button class="btn ghost" data-go="wrong">오답 노트</button></div>'}})};
   } else {
-    el.innerHTML='<section class="card"><p class="muted" style="margin:0">차시마다 핵심 한 문장과 기억법 하나입니다. 시험 직전에 소리 내어 읽습니다.</p></section>'+D.parts.map(function(p,i){return '<section class="card"><h2 style="font-size:1.05rem"><span style="color:var(--seal)">'+p.r+'</span> '+esc(p.t)+'</h2>'+D.lessons.filter(function(l){return l.part===i}).map(function(l){return '<p style="margin:10px 0 0"><b>'+pad(l.no)+' '+esc(l.title)+'</b><br>'+esc(l.key)+'<br><span style="color:var(--accent);font-weight:700">'+esc(l.mn[0])+'</span></p>'}).join('')+'</section>'}).join('');
+    el.innerHTML='<section class="card"><p class="muted" style="margin:0">차시마다 핵심 한 문장과 기억법 하나입니다. 시험 직전에 소리 내어 읽습니다.</p></section>'+D.parts.map(function(p,i){var ls=p.ls.map(L).filter(function(l){return SL.indexOf(l)>=0});return !ls.length?'':'<section class="card"><h2 style="font-size:1.05rem"><span style="color:var(--seal)">'+p.r+'</span> '+esc(p.t)+'</h2>'+ls.map(function(l){return '<p style="margin:10px 0 0"><b>'+pad(l.no)+' '+esc(l.title)+'</b><br>'+esc(l.key)+'<br><span style="color:var(--accent);font-weight:700">'+esc(l.mn[0])+'</span></p>'}).join('')+'</section>'}).join('');
   }
 }
 /* ---------- class board ---------- */
@@ -621,7 +625,7 @@ var cloud={db:null,user:null,uid:null,edit:false,ready:false,last:'',busy:false,
 function digits(){return D.lessons.map(function(l){return CORE.filter(function(c){return isDone(l.no,c)}).length}).join('')}
 function snapshot(){return {nick:S.nick||'',xp:S.xp,d:digits(),t1:S.tests[0]==null?-1:S.tests[0],t2:S.tests[1]==null?-1:S.tests[1],mock:S.mock==null?-1:S.mock,wrong:S.wrong.length}}
 function myCode(){var p=snapshot();return 'H1.'+btoa(unescape(encodeURIComponent(JSON.stringify([p.nick,p.xp,p.d,p.t1,p.t2,p.mock,p.wrong,Date.now()]))))}
-function parseCodes(txt){var out=[];String(txt).split(/\s+/).forEach(function(c){if(c.indexOf('H1.')!==0)return;try{var a=JSON.parse(decodeURIComponent(escape(atob(c.slice(3)))));if(Array.isArray(a)&&/^\d{19}$/.test(String(a[2])))out.push({nick:String(a[0]).slice(0,20),xp:+a[1]||0,d:String(a[2]),t1:+a[3],t2:+a[4],mock:+a[5],wrong:+a[6]||0,ts:+a[7]||0})}catch(e){}});return out}
+function parseCodes(txt){var out=[];String(txt).split(/\s+/).forEach(function(c){if(c.indexOf('H1.')!==0)return;try{var a=JSON.parse(decodeURIComponent(escape(atob(c.slice(3)))));if(Array.isArray(a)&&/^\d{19,40}$/.test(String(a[2])))out.push({nick:String(a[0]).slice(0,20),xp:+a[1]||0,d:String(a[2]),t1:+a[3],t2:+a[4],mock:+a[5],wrong:+a[6]||0,ts:+a[7]||0})}catch(e){}});return out}
 function initCloud(tries){
   if(!window.claude||!window.claude.use){if((tries||0)<3)setTimeout(function(){initCloud((tries||0)+1)},1500);return}
   Promise.all([window.claude.use('db'),window.claude.use('user')]).then(function(r){cloud.db=r[0];cloud.user=r[1];if(!cloud.user)return null;return Promise.all([cloud.user.id(),cloud.user.canEdit()])}).then(function(r){if(r){cloud.uid=r[0];cloud.edit=!!r[1]}cloud.ready=true;queueCloud();if((location.hash||'')==='#class')viewClass()}).catch(function(){cloud.ready=true});
@@ -633,10 +637,10 @@ function syncText(){if(!cloud.db||!cloud.uid)return '번호나 별명을 적고 
 function boardTable(rows){
   if(!rows.length)return '<p class="muted">아직 모인 진도가 없습니다.</p>';
   rows=rows.slice().sort(function(a,b){return String(a.nick).localeCompare(String(b.nick),'ko')});
-  return '<div style="overflow-x:auto"><table style="min-width:720px"><tr><th>번호 · 별명</th><th>차시별 진도 (01~19)</th><th>평가 1</th><th>평가 2</th><th>모의</th><th>오답</th><th>XP</th></tr>'+rows.map(function(r){
+  return '<div style="overflow-x:auto"><table style="min-width:720px"><tr><th>번호 · 별명</th><th>차시별 진도 (01~'+pad(D.lessons.length)+')</th><th>평가 1</th><th>평가 2</th><th>모의</th><th>오답</th><th>XP</th></tr>'+rows.map(function(r){
     return '<tr><td><b>'+esc(r.nick||'이름 없음')+'</b><br><span class="muted" style="font-size:.75rem">'+(r.src==='auto'?'자동':'코드')+(r.ts?' · '+new Date(r.ts).toLocaleDateString('ko-KR'):'')+'</span></td><td><span style="display:inline-flex;gap:2px">'+String(r.d).split('').map(function(c,i){var v=+c/6;return '<span title="'+pad(i+1)+'차시 '+c+'/6" style="width:14px;height:22px;border-radius:3px;border:1px solid var(--line);background:'+(v?'var(--accent)':'transparent')+';opacity:'+(v?(.3+.7*v):1)+'"></span>'}).join('')+'</span></td>'+
       '<td>'+(r.t1<0?'–':r.t1+' / 10')+'</td><td>'+(r.t2<0?'–':r.t2+' / 10')+'</td><td>'+(r.mock<0?'–':r.mock+' / 20')+'</td><td>'+r.wrong+'</td><td>'+r.xp+'</td></tr>'}).join('')+'</table></div>'+
-    '<p class="muted">칸이 진할수록 그 차시의 여섯 활동을 많이 마친 것입니다. 반 평균 진도: '+(rows.reduce(function(s,r){return s+String(r.d).split('').reduce(function(a,c){return a+ +c},0)},0)/(rows.length*114)*100).toFixed(0)+'%</p>';
+    '<p class="muted">칸이 진할수록 그 차시의 여섯 활동을 많이 마친 것입니다. 반 평균 진도: '+(rows.reduce(function(s,r){return s+String(r.d).split('').reduce(function(a,c){return a+ +c},0)},0)/(rows.length*D.lessons.length*6)*100).toFixed(0)+'%</p>';
 }
 function viewClass(){
   var h='<section class="card"><h1 style="font-size:1.4rem">우리 반</h1><p class="muted">내 진도를 선생님께 보내고, 선생님은 반 전체 진도를 한 표로 봅니다. 실명 대신 번호나 별명을 쓰세요.</p></section>'+
@@ -647,7 +651,7 @@ function viewClass(){
   var auto=[];
   function draw(){var rows=Object.keys(S.board||{}).map(function(k){var r=S.board[k];r.src='code';return r}).concat(auto);$('#board').innerHTML=boardTable(rows)}
   function pull(){if(!cloud.db||!cloud.edit)return;$('#bm').textContent='불러오는 중입니다.';var done=false,tm=setTimeout(function(){if(!done)$('#bm').textContent='자동 전송분을 아직 불러오지 못했습니다.'},10000);
-    cloud.db.collection('progress').limit(500).get().then(function(q){done=true;clearTimeout(tm);auto=q.docs.map(function(d){var x=d.data()||{};return {nick:String(x.nick||'').slice(0,20),xp:+x.xp||0,d:/^\d{19}$/.test(String(x.d))?String(x.d):'0000000000000000000',t1:x.t1==null?-1:+x.t1,t2:x.t2==null?-1:+x.t2,mock:x.mock==null?-1:+x.mock,wrong:+x.wrong||0,ts:+x.ts||0,src:'auto'}});$('#bm').textContent='자동 전송 '+auto.length+'명';draw()},function(){done=true;clearTimeout(tm);$('#bm').textContent='자동 전송분을 불러오지 못했습니다.'})}
+    cloud.db.collection('progress').limit(500).get().then(function(q){done=true;clearTimeout(tm);auto=q.docs.map(function(d){var x=d.data()||{};return {nick:String(x.nick||'').slice(0,20),xp:+x.xp||0,d:/^\d{19,40}$/.test(String(x.d))?String(x.d):'0',t1:x.t1==null?-1:+x.t1,t2:x.t2==null?-1:+x.t2,mock:x.mock==null?-1:+x.mock,wrong:+x.wrong||0,ts:+x.ts||0,src:'auto'}});$('#bm').textContent='자동 전송 '+auto.length+'명';draw()},function(){done=true;clearTimeout(tm);$('#bm').textContent='자동 전송분을 불러오지 못했습니다.'})}
   draw();pull();
   $('#nsv').onclick=function(){S.nick=$('#nick').value.trim().slice(0,20);save();$('#syncmsg').textContent=syncText()};
   $('#cp').onclick=function(){S.nick=$('#nick').value.trim().slice(0,20);save();var c=myCode(),box=$('#codebox');box.hidden=false;box.value=c;
