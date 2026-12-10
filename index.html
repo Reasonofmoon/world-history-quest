@@ -198,7 +198,7 @@ function viewHome(){
   D.lessons.forEach(function(l){CORE.forEach(function(c){if(isDone(l.no,c))got++})});
   var und=function(l){return !CORE.every(function(c){return isDone(l.no,c)})},O=ordered(),nEx=O.filter(function(l){return l.exam}).length;var next=O.filter(function(l){return l.exam&&und(l)})[0]||O.filter(und)[0]||O[0];
   var h='<section class="card hero"><div><canvas id="morph" width="340" height="340" aria-hidden="true"></canvas><div class="morphcap" id="morphcap" style="text-align:center"></div></div><div>'+
-    '<h1>중세 유럽부터 신해혁명까지, '+D.lessons.length+'차시</h1><p><b>이번 시험 범위는 교과서 '+D.examPages+'쪽, '+nEx+'차시</b>입니다. 해당 차시에는 ‘시험’ 표시가 붙어 있습니다. 차시마다 학습 모드에서 정답이 채워진 내용을 읽고, 핵심 정리에서 선택 또는 직접 입력으로 복습합니다. 이후 용어 카드와 퀴즈를 풉니다. 시험 대비 화면에서 범위 전체를 요소별로 점검하고 모의고사를 볼 수 있습니다.</p>'+
+    '<h1>중세 유럽부터 제2차 세계 대전까지, '+D.lessons.length+'차시</h1><p><b>이번 시험 범위는 교과서 '+D.examPages+'쪽, '+nEx+'차시</b>입니다. 해당 차시에는 ‘시험’ 표시가 붙어 있습니다. 차시마다 학습 모드에서 정답이 채워진 내용을 읽고, 핵심 정리에서 선택 또는 직접 입력으로 복습합니다. 이후 용어 카드와 퀴즈를 풉니다. 시험 대비 화면에서 범위 전체를 요소별로 점검하고 모의고사를 볼 수 있습니다.</p>'+
     '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="'+tot+'" aria-valuenow="'+got+'"><i id="pbar"></i></div><p class="muted">'+got+' / '+tot+' 활동 완료</p>'+
     '<div class="row"><button class="btn pri" data-go="lesson-'+pad(next.no)+'">'+(got?'이어서 하기':'시작하기')+': '+pad(next.no)+' '+esc(next.title)+'</button></div></div></section>';
   D.parts.forEach(function(p,i){
@@ -293,6 +293,7 @@ var SUM_BANKS=[
   '자금성 타지마할 베르사유_궁전 아야_소피아',
   '요크타운 바스티유 파쇼다 콜카타 홍콩 필라델피아',
   '포르투갈 에스파냐 러시아 사르데냐 프랑스 프로이센',
+  '윌슨 프랭클린_루스벨트 무솔리니 히틀러 스탈린 처칠',
   '라이베리아 에티오피아 이집트 알제리',
   '인도 베트남 인도네시아 필리핀 미얀마 말레이반도',
   '아시아 서양 대서양 북부 유럽 태평양 남부',
@@ -348,11 +349,32 @@ var SUM_DISTRACTORS={
   '권리 청원':['마그나 카르타','권리 장전','인민헌장'], '권리 장전':['권리 청원','인민헌장','인권 선언'],
   '자본가':['노동자','농민','노예'], '노동자':['자본가','귀족','지주'],
   '중체서용':['변법자강','문치주의','삼민주의'], '스와데시':['스와라지','벵골 분할','식민지 자치'],
-  '스와라지':['스와데시','벵골 분할','식민지 확대'], '머릿수':['신분별','재산별','지역별']
+  '스와라지':['스와데시','벵골 분할','식민지 확대'], '머릿수':['신분별','재산별','지역별'],
+  /* 27~29: world wars */
+  '삼국 동맹':['삼국 협상','추축국','신성 동맹'], '삼국 협상':['삼국 동맹','추축국','신성 동맹'], '추축국':['연합국','삼국 협상','국제 연맹'],
+  '연합국':['동맹국','추축국','중립국'], '범게르만주의':['범슬라브주의','민족 자결주의','제국주의'], '범슬라브주의':['범게르만주의','민족 자결주의','제국주의'],
+  '발칸반도':['이베리아반도','크림반도','스칸디나비아반도'], '사라예보':['베르됭','베를린','빈'],
+  '참호전':['총력전','유격전','해전'], '총력전':['참호전','국지전','유격전'], '무제한 잠수함 작전':['노르망디 상륙 작전','대륙 봉쇄령','진주만 기습'],
+  '미국':['소련','영국','일본'], '소련':['영국','미국','이탈리아'],
+  '14개조 평화 원칙':['95개조 반박문','권리 장전','인권 선언'], '파리 강화 회의':['빈 회의','베스트팔렌 회의','삼부회'],
+  '베르사유 조약':['난징 조약','베스트팔렌 조약','시모노세키 조약'], '베르사유 체제':['빈 체제','조공·책봉 질서','블록 경제'],
+  '민족 자결주의':['범슬라브주의','제국주의','전체주의'], '국제 연맹':['국제 연합','삼국 협상','추축국'],
+  '과잉 생산':['생산 부족','인구 감소','수출 증가'], '주가':['물가','임금','세금'], '대공황':['가격 혁명','산업 혁명','대륙 봉쇄'],
+  '뉴딜 정책':['블록 경제','중상주의','문치주의'], '블록 경제':['뉴딜 정책','중상주의','자유 무역'], '공공사업':['식민지 개척','군비 확장','무역 제한'],
+  '사회 보장 제도':['신분 제도','길드 제도','봉건 제도'], '본국':['동맹국','중립국','점령지'], '침략':['개방','중립','협력'],
+  '전체주의':['자유주의','민주주의','사회주의'], '비무장 지대':['조차지','식민지','중립국'], '오스트리아':['폴란드','헝가리','스위스'],
+  '군부':['의회','노동자','상인'], '만주':['인도차이나','타이완','필리핀'],
+  '불가침 조약':['군사 동맹','강화 조약','통상 조약'], '폴란드':['오스트리아','프랑스','스위스'], '동남아시아':['시베리아','오스트레일리아','남아메리카'],
+  '진주만':['미드웨이','괌','마닐라'], '태평양 전쟁':['청일 전쟁','러일 전쟁','중일 전쟁'], '스탈린그라드':['베르됭','노르망디','파리'],
+  '노르망디':['스탈린그라드','미드웨이','베르됭'], '베를린':['로마','빈','바르샤바'], '원자 폭탄':['독가스','기관총','탱크'],
+  '홀로코스트':['난징 대학살','대륙 봉쇄','인클로저'], '민간인':['군인','기사','용병']
 };
-function sumChoices(a){
+function blanksOf(l){var o=[];l.summary.forEach(function(sec){sec[1].forEach(function(line){line.replace(/\[\[(.+?)\]\]/g,function(m,x){o.push(x)})})});return o}
+/* Blanks outside every bank borrow distractors from the same lesson first, then from the whole app, so a select never shows only the answer. */
+function sumChoices(a,pool){
   var group=SUM_BANKS.find(function(g){return g.indexOf(a)>=0})||[];
-  var wrong=(SUM_DISTRACTORS[a]||shuffle(group.filter(function(b){return b!==a}))).slice(0,3);
+  var wrong=(SUM_DISTRACTORS[a]||shuffle(group.filter(function(b){return b!==a}))).slice(0,3),seen={};seen[a]=1;wrong.forEach(function(w){seen[w]=1});
+  if(wrong.length<3){var all=[];D.lessons.forEach(function(x){all=all.concat(blanksOf(x))});shuffle(pool||[]).concat(shuffle(all)).forEach(function(b){if(wrong.length<3&&!seen[b]){seen[b]=1;wrong.push(b)}})}
   return shuffle([a].concat(wrong));
 }
 function blankHint(a){
@@ -379,12 +401,12 @@ function wireAnswerHelp(root,onReveal){
 function stSum(l,el){
   var answers=[], forms=[], d=(ui.sumDrafts||(ui.sumDrafts={}))[l.no];
   if(!d){d={pick:[],type:[],choices:[]};ui.sumDrafts[l.no]=d}
-  var mode=ui.sumMode||'pick';
+  var mode=ui.sumMode||'pick', pool=blanksOf(l);
   var h='<div class="mode-intro"><p class="muted">빈칸 복습</p><h2>핵심 정리</h2><p>빈칸을 풀고 채점하세요. 막히면 각 빈칸의 힌트를 먼저 열어 보세요.</p></div>'+
     '<div class="row mode-actions" role="group" aria-label="빈칸 풀이 방식"><button type="button" class="btn" data-sum-mode="pick" aria-pressed="'+(mode==='pick')+'">선택 모드</button><button type="button" class="btn" data-sum-mode="type" aria-pressed="'+(mode==='type')+'">직접 입력</button></div>'+
     lessonSummary(l,function(a,i){
       answers.push(a);var name='빈칸 '+(i+1), id='b'+i;
-      if(!d.choices[i])d.choices[i]=sumChoices(a);
+      if(!d.choices[i])d.choices[i]=sumChoices(a,pool);
       var select='<select class="blk" id="'+id+'" aria-label="'+name+'"><option value="" hidden aria-label="미선택">&#160;</option>'+d.choices[i].map(function(s){return '<option value="'+esc(s)+'">'+esc(s)+'</option>'}).join('')+'</select>';
       var input='<input class="blk" id="'+id+'" type="text" autocomplete="off" aria-label="'+name+'" style="width:'+Math.min(13,Math.max(4,a.length*1.08+1.5))+'em">';
       return '<span class="blank-unit">'+(mode==='pick'?select:input)+'</span>'+answerHelp('blank-help-'+i, esc(blankHint(a)), '<b>정답: '+esc(a)+'</b>',true,name);
